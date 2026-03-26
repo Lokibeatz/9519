@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>BetJam - Участие</title>
+    <style>
+        body { font-family: sans-serif; background: #1a2a3a; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .card { background: white; border-radius: 32px; max-width: 500px; width: 100%; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .logo { background: #2c3e4e; padding: 16px 20px; text-align: center; }
+        .logo img { height: 50px; width: auto; }
+        .header { background: #2c3e4e; color: white; padding: 8px 20px 24px; text-align: center; }
+        .header h1 { font-size: 1.8rem; margin-bottom: 8px; }
+        .content { padding: 24px 20px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #1e2a36; }
+        input, select { width: 100%; padding: 14px 16px; border: 1px solid #cfdfed; border-radius: 24px; font-size: 1rem; }
+        .phone-row { display: flex; gap: 12px; }
+        .phone-row select { width: 100px; }
+        .btn-submit { background: #2c7da0; color: white; border: none; width: 100%; padding: 16px; border-radius: 40px; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        .message { margin-top: 20px; padding: 12px; border-radius: 40px; text-align: center; display: none; }
+        .message.success { background: #d4edda; color: #155724; display: block; }
+        .message.error { background: #f8d7da; color: #721c24; display: block; }
+        footer { text-align: center; font-size: 0.7rem; color: #7f8c8d; padding: 16px 20px; border-top: 1px solid #e2e8f0; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo"><img src="https://apk-betjam.com/assets/img/logo.webp" alt="BetJam"></div>
+        <div class="header"><h1>🎮 Участие</h1><p>Отправьте ID, телефон и Telegram</p></div>
+        <div class="content">
+            <form id="form">
+                <div class="form-group">
+                    <label>🎮 Ваш ID *</label>
+                    <input type="text" id="gameId" placeholder="Введите ID аккаунта" required>
+                </div>
+                <div class="form-group">
+                    <label>📞 Номер телефона *</label>
+                    <div class="phone-row">
+                        <select id="countryCode">
+                            <option value="+7">🇷🇺 +7</option>
+                            <option value="+998">🇺🇿 +998</option>
+                        </select>
+                        <input type="tel" id="phoneNumber" placeholder="90 123 45 67" required>
+                    </div>
+                    <div style="font-size:0.7rem; color:#5f7f9e; margin-top:4px;">Введите номер без кода, только цифры</div>
+                </div>
+                <div class="form-group">
+                    <label>📱 Telegram @username *</label>
+                    <input type="text" id="telegramUser" placeholder="@username" required>
+                </div>
+                <button type="submit" class="btn-submit">Отправить заявку</button>
+            </form>
+            <div id="message" class="message"></div>
+        </div>
+        <footer>Данные отправятся организатору</footer>
+    </div>
+
+    <script>
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwtmM5lD5rywZI3NWNTuMPHRh-qI_KQ_tfHCvab3CCWX3C76tXH_9eSwErvG6imFxsY/exec';
+
+        const form = document.getElementById('form');
+        const messageDiv = document.getElementById('message');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const gameId = document.getElementById('gameId').value.trim();
+            const countryCode = document.getElementById('countryCode').value;
+            const phoneNumber = document.getElementById('phoneNumber').value.trim();
+            const telegramUser = document.getElementById('telegramUser').value.trim();
+
+            const digits = phoneNumber.replace(/\D/g, '');
+            if (!gameId) return showMessage('Введите ID', 'error');
+            if (!digits) return showMessage('Введите номер телефона', 'error');
+            if (!telegramUser) return showMessage('Введите Telegram @username', 'error');
+            let valid = false;
+            if (countryCode === '+7') valid = digits.length === 10;
+            else if (countryCode === '+998') valid = digits.length === 9;
+            if (!valid) return showMessage(`Некорректный номер (нужно ${countryCode === '+7' ? '10' : '9'} цифр)`, 'error');
+
+            const fullPhone = countryCode + digits;
+
+            const formData = new FormData();
+            formData.append('gameId', gameId);
+            formData.append('phone', fullPhone);
+            formData.append('telegram', telegramUser);
+
+            const submitBtn = form.querySelector('.btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Отправка...';
+
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: formData });
+                if (response.ok) {
+                    showMessage('✅ Заявка отправлена!', 'success');
+                    form.reset();
+                } else {
+                    const text = await response.text();
+                    showMessage('❌ Ошибка отправки', 'error');
+                }
+            } catch (err) {
+                showMessage('❌ Ошибка соединения', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Отправить заявку';
+            }
+        });
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            setTimeout(() => messageDiv.className = 'message', 5000);
+        }
+    </script>
+</body>
+</html>
